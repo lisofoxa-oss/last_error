@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Переписка</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#0b141a;--chat-bg:#0b141a;
+  --bubble-out:#005c4b;--bubble-in:#1f2c34;
+  --text:#e9edef;--text2:#8696a0;--text3:#667781;
+  --green:#00a884;--blue:#53bdeb;--time:#7a8e9a;
+  --header:#202c33;--border:#2a3942;
+  --link:#53bdeb;
+}
+html,body{height:100%;overflow:hidden}
+body{
+  font-family:'Nunito',sans-serif;color:var(--text);
+  background:var(--bg);
+}
+
+/* WALLPAPER */
+.wallpaper{
+  position:fixed;inset:0;z-index:0;
+  background:var(--chat-bg);
+  opacity:0.97;
+}
+.wallpaper::before{
+  content:'';position:absolute;inset:0;
+  background-image:url("data:image/svg+xml,%3Csvg width='60' height='60' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M30 10c-2 0-3 1-3 3s1 3 3 3 3-1 3-3-1-3-3-3zm-15 15c-2 0-3 1-3 3s1 3 3 3 3-1 3-3-1-3-3-3zm30 0c-2 0-3 1-3 3s1 3 3 3 3-1 3-3-1-3-3-3zm-15 15c-2 0-3 1-3 3s1 3 3 3 3-1 3-3-1-3-3-3z' fill='%23ffffff' fill-opacity='0.015'/%3E%3C/svg%3E");
+}
+
+/* CONTAINER */
+.app{
+  position:relative;z-index:1;display:flex;flex-direction:column;
+  height:100vh;max-width:500px;margin:0 auto;
+}
+
+/* HEADER */
+.header{
+  background:var(--header);padding:10px 16px;display:flex;align-items:center;gap:12px;
+  border-bottom:1px solid rgba(255,255,255,0.05);flex-shrink:0;
+}
+.back-arrow{color:var(--blue);font-size:20px;cursor:pointer}
+.avatar{
+  width:40px;height:40px;border-radius:50%;
+  background:linear-gradient(135deg,#667781,#4a5b64);
+  display:flex;align-items:center;justify-content:center;font-size:18px;
+}
+.contact-info{flex:1}
+.contact-name{font-size:15px;font-weight:700;color:var(--text)}
+.contact-status{font-size:12px;color:var(--text3)}
+
+/* CHAT AREA */
+.chat{
+  flex:1;overflow-y:auto;padding:8px 16px 16px;
+  display:flex;flex-direction:column;gap:2px;
+  scroll-behavior:smooth;
+}
+
+/* DATE DIVIDER */
+.date-div{
+  align-self:center;background:rgba(17,27,33,0.9);
+  padding:5px 14px;border-radius:8px;margin:12px 0 8px;
+  font-size:11.5px;color:var(--text2);font-weight:600;
+}
+
+/* MESSAGES */
+.msg-row{display:flex;flex-direction:column;margin:1px 0}
+.msg-row.out{align-items:flex-end}
+.msg-row.in{align-items:flex-start}
+
+.bubble{
+  max-width:85%;padding:6px 9px 6px 9px;border-radius:8px;
+  font-size:14.2px;line-height:1.45;position:relative;
+  word-wrap:break-word;
+}
+.msg-row.out .bubble{
+  background:var(--bubble-out);border-top-right-radius:0;
+  color:var(--text);
+}
+.msg-row.in .bubble{
+  background:var(--bubble-in);border-top-left-radius:0;
+  color:var(--text);
+}
+.bubble .meta{
+  float:right;margin-left:10px;margin-top:4px;display:flex;align-items:center;gap:3px;
+  font-size:11px;color:var(--time);white-space:nowrap;
+}
+.bubble .meta .checks{color:var(--blue);font-size:13px}
+
+/* FIRST MSG IN GROUP */
+.msg-row.in .bubble .sender-name{
+  font-size:12.5px;font-weight:700;color:#6eb5ff;display:block;margin-bottom:2px;
+}
+
+/* EMOJI-ONLY */
+.bubble.emoji-only{
+  background:transparent !important;font-size:48px;padding:4px;
+}
+.bubble.emoji-only .meta{font-size:10px;margin-top:0}
+
+/* TYPING */
+.typing-row{align-items:flex-start;display:flex;flex-direction:column;margin:4px 0}
+.typing-bubble{
+  background:var(--bubble-in);padding:12px 18px;border-radius:8px;
+  border-top-left-radius:0;display:flex;gap:4px;align-items:center;
+}
+.typing-dot{
+  width:7px;height:7px;border-radius:50%;background:var(--text3);
+  animation:typing-bounce 1.4s infinite;
+}
+.typing-dot:nth-child(2){animation-delay:0.2s}
+.typing-dot:nth-child(3){animation-delay:0.4s}
+@keyframes typing-bounce{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-5px)}}
+
+/* SYSTEM MSG */
+.system-msg{
+  align-self:center;background:rgba(17,27,33,0.9);
+  padding:5px 14px;border-radius:8px;margin:8px 0;
+  font-size:11.5px;color:var(--text2);text-align:center;
+  font-style:italic;
+}
+
+/* DELETED */
+.bubble.deleted{
+  font-style:italic;color:var(--text3);
+}
+.bubble.deleted::before{content:'🚫 ';font-style:normal}
+
+/* INPUT AREA */
+.input-area{
+  background:var(--header);padding:8px 12px;display:flex;align-items:center;gap:8px;
+  flex-shrink:0;border-top:1px solid rgba(255,255,255,0.05);
+}
+.input-field{
+  flex:1;background:var(--border);border:none;border-radius:22px;
+  padding:10px 16px;font-size:14px;color:var(--text3);
+  font-family:'Nunito',sans-serif;outline:none;
+  cursor:default;
+}
+
+/* REPLAY CONTROLS */
+.replay-controls{
+  position:fixed;bottom:70px;left:50%;transform:translateX(-50%);
+  z-index:10;display:flex;gap:8px;
+}
+.replay-btn{
+  background:rgba(0,168,132,0.9);border:none;color:#fff;
+  padding:10px 20px;border-radius:20px;font-size:13px;font-weight:600;
+  font-family:'Nunito',sans-serif;cursor:pointer;
+  transition:all .2s;backdrop-filter:blur(10px);
+}
+.replay-btn:hover{background:rgba(0,168,132,1);transform:scale(1.05)}
+.replay-btn.paused{background:rgba(198,40,40,0.9)}
+.speed-btn{
+  background:rgba(32,44,51,0.9);border:1px solid var(--border);color:var(--text2);
+  padding:10px 14px;border-radius:20px;font-size:12px;font-weight:600;
+  font-family:'Nunito',sans-serif;cursor:pointer;transition:all .2s;
+  backdrop-filter:blur(10px);
+}
+.speed-btn:hover{color:var(--text);border-color:var(--green)}
+.speed-btn.active{color:var(--green);border-color:var(--green)}
+
+/* SCROLLBAR */
+.chat::-webkit-scrollbar{width:4px}
+.chat::-webkit-scrollbar-track{background:transparent}
+.chat::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.1);border-radius:2px}
+
+/* RESPONSIVE */
+@media(max-width:500px){
+  .app{max-width:100%}
+  .bubble{max-width:88%}
+}
+</style>
+</head>
+<body>
+
+<div class="wallpaper"></div>
+
+<div class="app">
+  <div class="header">
+    <div class="back-arrow">‹</div>
+    <div class="avatar">👤</div>
+    <div class="contact-info">
+      <div class="contact-name">Бывший Ошибка</div>
+      <div class="contact-status" id="status">в сети 47 минут назад</div>
+    </div>
+  </div>
+  
+  <div class="chat" id="chat"></div>
+  
+  <div class="input-area">
+    <div class="input-field">Чат заблокирован вами</div>
+  </div>
+</div>
+
+<div class="replay-controls">
+  <button class="replay-btn" id="playBtn" onclick="togglePlay()">⏸ Пауза</button>
+  <button class="speed-btn" onclick="setSpeed(1)" id="sp1">1×</button>
+  <button class="speed-btn active" onclick="setSpeed(2)" id="sp2">2×</button>
+  <button class="speed-btn" onclick="setSpeed(5)" id="sp5">5×</button>
+</div>
+
+<script>
+// Message data
+// in = Бывший, out = Алиса
+const messages = [
+  // --- BLOCK 1: He appears out of nowhere ---
+  {type:'date', text:'14 февраля'},
+  {type:'system', text:'Бывший Ошибка добавлен в контакты'},
+  
+  {dir:'in', text:'Привет', time:'18:31'},
+  {dir:'in', text:'Знаю, ты не ожидала', time:'18:31'},
+  {dir:'in', text:'Но мне надо кое что сказать', time:'18:32'},
+  
+  // pause for effect
+  {type:'pause', ms:2000},
+  
+  {dir:'out', text:'Ты кто', time:'18:45'},
+  
+  {dir:'in', text:'Это я', time:'18:45'},
+  {dir:'in', text:'Ну', time:'18:45'},
+  {dir:'in', text:'Я', time:'18:46'},
+  
+  {dir:'out', text:'Какой информативный ответ', time:'18:46'},
+  {dir:'out', text:'Подожди', time:'18:46'},
+  {dir:'out', text:'А', time:'18:46'},
+  {dir:'out', text:'Ты серьёзно?', time:'18:47'},
+  {dir:'out', text:'Ну привет 🙄', time:'18:47'},
+  
+  {dir:'in', text:'Алис, я долго думал', time:'18:48'},
+  {dir:'in', text:'Реально долго', time:'18:48'},
+  {dir:'in', text:'Как примерно', time:'18:48'},
+  {dir:'in', text:'Ну', time:'18:49'},
+  {dir:'in', text:'Месяцев 5 наверное', time:'18:49'},
+  
+  {dir:'out', text:'Вау. 5 месяцев. Целый рекорд для тебя', time:'18:49'},
+  {dir:'out', text:'Обычно ты думаешь максимум секунд 10', time:'18:49'},
+  
+  {dir:'in', text:'Ладно, заслужил', time:'18:50'},
+  {dir:'in', text:'Слушай, я просто хочу сказать', time:'18:50'},
+  {dir:'in', text:'Я был мудак', time:'18:50'},
+  
+  {dir:'out', text:'Наконец-то хоть одна умная мысль', time:'18:51'},
+  
+  // --- BLOCK 2: He tries to explain ---
+  {type:'date', text:'15 февраля'},
+  
+  {dir:'in', text:'Ты не ответила вчера', time:'10:12'},
+  {dir:'in', text:'Ну ладно', time:'10:12'},
+  {dir:'in', text:'Я просто напишу всё', time:'10:13'},
+  {dir:'in', text:'Помнишь ты мне присылала рисунки свои?', time:'10:13'},
+  {dir:'in', text:'Котиков этих', time:'10:14'},
+  
+  {dir:'out', text:'Ну', time:'10:20'},
+  
+  {dir:'in', text:'Я тогда сказал «прикольно»', time:'10:20'},
+  {dir:'in', text:'А надо было сказать', time:'10:21'},
+  {dir:'in', text:'Что это самое милое что мне кто-либо отправлял', time:'10:21'},
+  {dir:'in', text:'Что у тебя реальный талант', time:'10:21'},
+  {dir:'in', text:'Что мне хотелось поставить их на обои', time:'10:22'},
+  {dir:'in', text:'Но я не поставил потому что типа «это не по-пацански»', time:'10:22'},
+  
+  {dir:'out', text:'Лол', time:'10:23'},
+  {dir:'out', text:'«Не по-пацански»', time:'10:23'},
+  {dir:'out', text:'Серьёзно', time:'10:23'},
+  
+  {dir:'in', text:'Да я знаю', time:'10:23'},
+  {dir:'in', text:'Я идиот был', time:'10:24'},
+  
+  {dir:'out', text:'Был?', time:'10:24'},
+  
+  {dir:'in', text:'Окей. Есть', time:'10:24'},
+  {dir:'in', text:'Но прогрессирующий', time:'10:25'},
+  
+  // --- BLOCK 3: He lists what he misses ---
+  {type:'date', text:'17 февраля'},
+  
+  {dir:'in', text:'Алиса', time:'02:47'},
+  {dir:'in', text:'Не спишь?', time:'02:47'},
+  
+  {type:'pause', ms:1500},
+  
+  {dir:'in', text:'Ладно, спишь конечно', time:'02:55'},
+  {dir:'in', text:'Я просто', time:'02:55'},
+  {dir:'in', text:'Я тут составил список', time:'02:56'},
+  {dir:'in', text:'Вещей которые мне не хватает', time:'02:56'},
+  {dir:'in', text:'1. Как ты пишешь мне в 3 ночи что-то бессвязное', time:'02:57'},
+  {dir:'in', text:'2. Как ты присылаешь фотки природы из окна и пишешь «смотри какое небо»', time:'02:57'},
+  {dir:'in', text:'3. Как ты рассказываешь про болгарскую литературу и я делаю вид что понимаю', time:'02:58'},
+  {dir:'in', text:'4. Как ты злишься и это одновременно страшно и мило', time:'02:58'},
+  {dir:'in', text:'5. Как ты смеёшься', time:'02:59'},
+  {dir:'in', text:'6. Всё остальное', time:'02:59'},
+  {dir:'in', text:'7. Вообще всё', time:'02:59'},
+  
+  {type:'pause', ms:1500},
+  
+  {dir:'out', text:'Ты написал мне в 3 ночи список того что тебе не хватает?', time:'08:14'},
+  {dir:'out', text:'Ты раньше засыпал в 10', time:'08:14'},
+  {dir:'out', text:'Если я писала позже ты вообще не отвечал до утра', time:'08:15'},
+  
+  {dir:'in', text:'Да', time:'08:17'},
+  {dir:'in', text:'Это тоже входит в список причин почему я идиот', time:'08:17'},
+  
+  {dir:'out', text:'Длинный список?', time:'08:18'},
+  
+  {dir:'in', text:'47 пунктов', time:'08:18'},
+  {dir:'in', text:'Растёт каждый день', time:'08:18'},
+  
+  // --- BLOCK 4: She tells him about someone new ---
+  {type:'date', text:'19 февраля'},
+  
+  {dir:'in', text:'Алис, можно вопрос личный?', time:'14:03'},
+  
+  {dir:'out', text:'Ты теперь спрашиваешь разрешение?', time:'14:10'},
+  {dir:'out', text:'Какой рост', time:'14:10'},
+  
+  {dir:'in', text:'У тебя кто-то есть?', time:'14:11'},
+  
+  {type:'pause', ms:2000},
+  
+  {dir:'out', text:'А тебе зачем?', time:'14:15'},
+  
+  {dir:'in', text:'Просто скажи', time:'14:15'},
+  
+  {dir:'out', text:'Есть', time:'14:16'},
+  
+  {type:'pause', ms:2500},
+  
+  {dir:'in', text:'А', time:'14:21'},
+  {dir:'in', text:'Ну', time:'14:21'},
+  {dir:'in', text:'Нормальный хоть?', time:'14:22'},
+  
+  {dir:'out', text:'Ненормальный', time:'14:22'},
+  {dir:'out', text:'В хорошем смысле', time:'14:22'},
+  {dir:'out', text:'Он мне квесты делает. И газеты. И стихи. И судебные заседания', time:'14:23'},
+  {dir:'out', text:'И утром пишет первый', time:'14:23'},
+  {dir:'out', text:'И ночью не засыпает в 10', time:'14:23'},
+  
+  {dir:'in', text:'Судебные заседания?', time:'14:24'},
+  
+  {dir:'out', text:'Долго объяснять', time:'14:24'},
+  {dir:'out', text:'Но меня осудили на пожизненные объятия', time:'14:24'},
+  {dir:'out', text:'Жёсткий приговор', time:'14:25'},
+  
+  {dir:'in', text:'Блин', time:'14:28'},
+  {dir:'in', text:'Мне надо было делать квесты?', time:'14:28'},
+  
+  {dir:'out', text:'Тебе надо было делать хоть что-нибудь', time:'14:28'},
+  {dir:'out', text:'🙂', time:'14:28'},
+  
+  // --- BLOCK 5: His sad monologue ---
+  {type:'date', text:'23 февраля'},
+  
+  {dir:'in', text:'Ладно, последнее', time:'19:40'},
+  {dir:'in', text:'Я не буду больше писать', time:'19:40'},
+  {dir:'in', text:'Просто хочу чтобы ты знала', time:'19:41'},
+  {dir:'in', text:'Ты самый классный человек которого я встречал', time:'19:41'},
+  {dir:'in', text:'И я это просрал', time:'19:41'},
+  {dir:'in', text:'Классически', time:'19:42'},
+  {dir:'in', text:'Типа имел и не ценил', time:'19:42'},
+  {dir:'in', text:'А теперь сижу и думаю', time:'19:42'},
+  {dir:'in', text:'Какого хрена я отпустил девочку которая рисует котиков в 4 утра', time:'19:43'},
+  {dir:'in', text:'И пишет сказки', time:'19:43'},
+  {dir:'in', text:'И смеётся так что хочется жить', time:'19:43'},
+  {dir:'in', text:'Короче', time:'19:44'},
+  {dir:'in', text:'Этот твой новый', time:'19:44'},
+  {dir:'in', text:'Пусть не будет таким мудаком как я', time:'19:44'},
+  {dir:'in', text:'Пусть ценит', time:'19:45'},
+  {dir:'in', text:'Потому что ты — лучшее что бывает', time:'19:45'},
+  
+  {type:'pause', ms:3000},
+  
+  {dir:'out', text:'Спасибо', time:'19:52'},
+  {dir:'out', text:'Серьёзно', time:'19:52'},
+  {dir:'out', text:'Без иронии', time:'19:52'},
+  {dir:'out', text:'Спасибо что написал', time:'19:53'},
+  {dir:'out', text:'Он ценит', time:'19:53'},
+  {dir:'out', text:'Он очень ценит', time:'19:53'},
+  {dir:'out', text:'Удачи тебе', time:'19:54'},
+  {dir:'out', text:'И найди себе девочку которой будешь писать в 3 ночи', time:'19:54'},
+  {dir:'out', text:'Тебе идёт не спать', time:'19:54'},
+  {dir:'out', text:'🦊', time:'19:55'},
+
+  // --- EPILOGUE ---
+  {type:'pause', ms:2000},
+  {type:'system', text:'Вы заблокировали Бывший Ошибка'},
+  
+  {type:'pause', ms:1500},
+  
+  {dir:'in', text:'Это сообщение удалено', time:'20:03', deleted:true},
+  
+  {type:'system', text:'Конец переписки. Он больше не писал. Она больше не отвечала. У обоих всё хорошо. Ну, у неё точно. 🦊'},
+];
+
+// Playback engine
+const chatEl = document.getElementById('chat');
+let msgIndex = 0;
+let playing = true;
+let speed = 2;
+let timeoutId = null;
+
+function getDelay(msg) {
+  if (msg.type === 'pause') return msg.ms / speed;
+  if (msg.type === 'date' || msg.type === 'system') return 800 / speed;
+  const len = (msg.text || '').length;
+  const base = Math.max(400, Math.min(1200, len * 25));
+  return base / speed;
+}
+
+function renderMsg(msg) {
+  if (msg.type === 'date') {
+    const d = document.createElement('div');
+    d.className = 'date-div';
+    d.textContent = msg.text;
+    chatEl.appendChild(d);
+    return;
+  }
+  if (msg.type === 'system') {
+    const d = document.createElement('div');
+    d.className = 'system-msg';
+    d.textContent = msg.text;
+    chatEl.appendChild(d);
+    return;
+  }
+  if (msg.type === 'pause') return;
+  
+  const row = document.createElement('div');
+  row.className = 'msg-row ' + msg.dir;
+  
+  const bubble = document.createElement('div');
+  const isEmoji = msg.text && /^[\p{Emoji}\s]{1,4}$/u.test(msg.text) && msg.text.length <= 4;
+  bubble.className = 'bubble' + (isEmoji ? ' emoji-only' : '') + (msg.deleted ? ' deleted' : '');
+  
+  const checks = msg.dir === 'out' ? '<span class="checks">✓✓</span>' : '';
+  
+  if (msg.deleted) {
+    bubble.innerHTML = `Это сообщение удалено<span class="meta">${msg.time} ${checks}</span>`;
+  } else {
+    bubble.innerHTML = `${msg.text}<span class="meta">${msg.time} ${checks}</span>`;
+  }
+  
+  row.appendChild(bubble);
+  chatEl.appendChild(row);
+  
+  // Animate in
+  row.style.opacity = '0';
+  row.style.transform = msg.dir === 'out' ? 'translateX(20px)' : 'translateX(-20px)';
+  row.style.transition = 'all 0.25s ease';
+  requestAnimationFrame(() => {
+    row.style.opacity = '1';
+    row.style.transform = 'translateX(0)';
+  });
+}
+
+function showTyping(dir) {
+  const row = document.createElement('div');
+  row.className = 'typing-row';
+  row.id = 'typing';
+  const bubble = document.createElement('div');
+  bubble.className = 'typing-bubble';
+  bubble.innerHTML = '<div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div>';
+  row.appendChild(bubble);
+  chatEl.appendChild(row);
+  chatEl.scrollTop = chatEl.scrollHeight;
+  
+  // Update status
+  const name = dir === 'in' ? 'Бывший Ошибка' : 'Алиса';
+  document.getElementById('status').textContent = 'печатает...';
+}
+
+function removeTyping() {
+  const t = document.getElementById('typing');
+  if (t) t.remove();
+  document.getElementById('status').textContent = 'в сети';
+}
+
+function playNext() {
+  if (!playing || msgIndex >= messages.length) {
+    if (msgIndex >= messages.length) {
+      document.getElementById('playBtn').textContent = '↻ Сначала';
+      document.getElementById('playBtn').onclick = () => {
+        chatEl.innerHTML = '';
+        msgIndex = 0;
+        playing = true;
+        document.getElementById('playBtn').textContent = '⏸ Пауза';
+        document.getElementById('playBtn').onclick = togglePlay;
+        playNext();
+      };
+    }
+    return;
+  }
+  
+  const msg = messages[msgIndex];
+  
+  if (msg.type === 'pause') {
+    msgIndex++;
+    timeoutId = setTimeout(playNext, msg.ms / speed);
+    return;
+  }
+  
+  if (msg.dir) {
+    // Show typing first
+    showTyping(msg.dir);
+    const typingTime = Math.max(200, getDelay(msg) * 0.5);
+    
+    timeoutId = setTimeout(() => {
+      removeTyping();
+      renderMsg(msg);
+      chatEl.scrollTop = chatEl.scrollHeight;
+      msgIndex++;
+      timeoutId = setTimeout(playNext, getDelay(msg) * 0.5);
+    }, typingTime);
+  } else {
+    renderMsg(msg);
+    chatEl.scrollTop = chatEl.scrollHeight;
+    msgIndex++;
+    timeoutId = setTimeout(playNext, getDelay(msg));
+  }
+}
+
+function togglePlay() {
+  playing = !playing;
+  const btn = document.getElementById('playBtn');
+  if (playing) {
+    btn.textContent = '⏸ Пауза';
+    btn.classList.remove('paused');
+    playNext();
+  } else {
+    btn.textContent = '▶ Играть';
+    btn.classList.add('paused');
+    clearTimeout(timeoutId);
+  }
+}
+
+function setSpeed(s) {
+  speed = s;
+  document.querySelectorAll('.speed-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('sp' + s).classList.add('active');
+}
+
+// Start
+setTimeout(playNext, 1000);
+</script>
+</body>
+</html>
